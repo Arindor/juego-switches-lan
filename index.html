@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Misión Switch LAN - Trivia</title>
+  <style>
+    :root {
+      --primary: #2d8cff;
+      --primary-dark: #1468c7;
+      --ok: #209e58;
+      --bad: #d93025;
+      --bg: #f7f8fb;
+      --card: #ffffff;
+      --text: #1f2933;
+      --muted: #667085;
+      --line: #e6e8ef;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: linear-gradient(180deg, #ffffff 0%, var(--bg) 100%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .app {
+      width: min(100%, 520px);
+      margin: 0 auto;
+      min-height: 100vh;
+      background: #fff;
+      box-shadow: 0 0 30px rgba(0,0,0,.07);
+      padding: 22px 18px 26px;
+      position: relative;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .back {
+      border: 0;
+      background: transparent;
+      font-size: 26px;
+      cursor: pointer;
+      color: #4b5563;
+      padding: 4px 8px;
+    }
+    .title {
+      text-align: center;
+      font-size: 21px;
+      font-weight: 500;
+      letter-spacing: .2px;
+      margin: 0;
+      flex: 1;
+    }
+    .restart-small {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 0;
+      background: #f1f3f5;
+      font-size: 19px;
+      cursor: pointer;
+    }
+    .hero {
+      min-height: 360px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 16px;
+    }
+    .hero h1 {
+      color: #4196e7;
+      font-size: 30px;
+      line-height: 1.25;
+      margin: 0;
+      font-weight: 700;
+    }
+    .hero p {
+      max-width: 360px;
+      line-height: 1.5;
+      margin: 0;
+      color: #333;
+    }
+    .primary {
+      border: 0;
+      background: var(--primary);
+      color: white;
+      padding: 14px 22px;
+      border-radius: 4px;
+      font-weight: 700;
+      cursor: pointer;
+      min-width: 170px;
+      box-shadow: 0 4px 10px rgba(45, 140, 255, .25);
+    }
+    .primary:hover { background: var(--primary-dark); }
+    .status {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      margin-top: 26px;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      padding: 12px 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .status div { text-align: center; }
+    .status strong {
+      display: block;
+      color: #222;
+      margin-top: 4px;
+      font-size: 15px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 8px;
+      padding: 18px;
+      margin: 12px 0;
+      box-shadow: 0 1px 6px rgba(16,24,40,.08);
+      border: 1px solid var(--line);
+    }
+    .question {
+      font-size: 17px;
+      line-height: 1.45;
+      margin: 0;
+      font-weight: 600;
+    }
+    .hint {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 10px;
+    }
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 18px;
+    }
+    .option {
+      width: 100%;
+      text-align: left;
+      background: #f9fafb;
+      border: 1px solid #d0d5dd;
+      padding: 14px 15px;
+      border-radius: 5px;
+      cursor: pointer;
+      line-height: 1.35;
+      font-size: 15px;
+      transition: .15s ease;
+    }
+    .option:hover { border-color: var(--primary); background: #f0f7ff; }
+    .option.selected {
+      border-color: var(--primary);
+      background: #e8f2ff;
+      font-weight: 650;
+    }
+    .option.correct {
+      border-color: var(--ok);
+      background: #eefaf3;
+      color: #14532d;
+      font-weight: 700;
+    }
+    .option.wrong {
+      border-color: var(--bad);
+      background: #fff1f1;
+      color: #7f1d1d;
+      font-weight: 700;
+    }
+    .feedback {
+      margin-top: 18px;
+      border-radius: 6px;
+      padding: 16px;
+      line-height: 1.45;
+      display: none;
+      border: 1px solid;
+    }
+    .feedback.ok {
+      display: block;
+      border-color: #52b788;
+      background: #f0fff6;
+      color: #14532d;
+    }
+    .feedback.bad {
+      display: block;
+      border-color: #ef4444;
+      background: #fff5f5;
+      color: #7f1d1d;
+    }
+    .feedback h3 {
+      margin: 0 0 8px;
+      font-size: 20px;
+    }
+    .actions {
+      display: flex;
+      justify-content: center;
+      margin-top: 18px;
+    }
+    .score-final {
+      font-size: 52px;
+      font-weight: 700;
+      margin: 6px 0 0;
+    }
+    .percent {
+      font-size: 22px;
+      margin-top: 4px;
+      color: var(--muted);
+    }
+    .final-message {
+      margin: 8px 0 20px;
+      font-weight: 650;
+    }
+    .progress {
+      height: 8px;
+      background: #edf0f5;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0 18px;
+    }
+    .bar {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      transition: .25s ease;
+    }
+    .hidden { display: none !important; }
+    .footer-note {
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center;
+      margin-top: 18px;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="topbar">
+      <button class="back" onclick="goBack()" aria-label="Regresar">‹</button>
+      <h2 class="title">Switches LAN Trivia</h2>
+      <button class="restart-small" onclick="restartGame()" title="Reiniciar">↻</button>
+    </div>
+
+    <section id="startScreen" class="hero">
+      <h1>Misión:<br>Switches LAN</h1>
+      <p>Pon a prueba tus conocimientos sobre switching, dominios de colisión, dominios de difusión, tablas MAC y métodos de reenvío.</p>
+      <button class="primary" onclick="startGame()">Comenzar Misión</button>
+      <div class="status" style="width:100%">
+        <div>Preguntas<strong>14</strong></div>
+        <div>Puntaje máximo<strong>100%</strong></div>
+      </div>
+      <p class="footer-note">Cada reactivo tiene el mismo peso: 7.142857%.</p>
+    </section>
+
+    <section id="quizScreen" class="hidden">
+      <div class="progress"><div id="bar" class="bar"></div></div>
+      <article class="card">
+        <p id="questionText" class="question"></p>
+        <p id="hint" class="hint hidden">Seleccione exactamente dos opciones.</p>
+        <div id="options" class="options"></div>
+        <div id="feedback" class="feedback"></div>
+        <div class="actions">
+          <button id="checkBtn" class="primary" onclick="checkAnswer()">Comprobar</button>
+          <button id="nextBtn" class="primary hidden" onclick="nextQuestion()">Siguiente Pregunta</button>
+        </div>
+      </article>
+      <div class="status">
+        <div>Pregunta<strong id="questionCounter"></strong></div>
+        <div>Puntaje<strong id="scoreCounter"></strong></div>
+      </div>
+      <p class="footer-note">Puntaje acumulado: cada acierto suma 1 punto de 14.</p>
+    </section>
+
+    <section id="finalScreen" class="hero hidden">
+      <h1>Misión Finalizada</h1>
+      <div id="finalScore" class="score-final"></div>
+      <div id="finalPercent" class="percent"></div>
+      <p id="finalMessage" class="final-message"></p>
+      <button class="primary" onclick="restartGame()">Reiniciar Trivia</button>
+      <div class="status" style="width:100%">
+        <div>Preguntas<strong>14</strong></div>
+        <div>Calificación<strong id="finalGradeMini"></strong></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const questions = [
+  {
+    "question": "¿Qué declaración es verdadera sobre los dominios de difusión y colisión?",
+    "options": [
+      "Agregar un switch a una red aumentará el tamaño del dominio de difusión.",
+      "Cuantas más interfaces tenga un router, mayor será el dominio de difusión resultante.",
+      "El tamaño del dominio de colisión se puede reducir agregando switches a una red.",
+      "Agregar un router a una red aumentará el tamaño del dominio de colisión."
+    ],
+    "correct": [
+      0
+    ],
+    "feedback": "Un switch que recibe una trama de difusión reenvía la trama a todas las demás interfaces, incluidas las interfaces que conectan a otros switches. Al agregar más switches a la red, aumenta el tamaño del dominio de difusión."
+  },
+  {
+    "question": "¿Cuál es una función de un switch de capa 2?",
+    "options": [
+      "Determina qué interfaz se utiliza para reenviar una trama basado en la dirección MAC de destino.",
+      "Reenvía datos basados en direccionamiento lógico.",
+      "Aprende el puerto asignado a un host examinando la dirección MAC de destino.",
+      "Duplica la señal eléctrica de cada trama a cada puerto."
+    ],
+    "correct": [
+      0
+    ],
+    "feedback": "Un switch crea una tabla de direcciones MAC examinando la dirección MAC de origen encontrada en las tramas entrantes. Para reenviar una trama, busca la dirección MAC de destino y la envía al puerto específico; si no está en la tabla, la reenvía por todos los puertos excepto el de entrada."
+  },
+  {
+    "question": "¿Cuál es la diferencia más significativa entre un hub y un switch LAN de capa 2?",
+    "options": [
+      "Un hub reenvía tramas y un switch reenvía sólo paquetes.",
+      "Un switch crea muchos dominios de colisión más pequeños y un hub aumenta el tamaño de un solo dominio de colisión.",
+      "Un hub divide los dominios de colisión y un switch divide los dominios de difusión.",
+      "Cada puerto de un hub es un dominio de colisión, y cada puerto de un switch es un dominio de difusión."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": "Los hubs operan sólo en la capa física y extienden un único dominio de colisión. Los switches reenvían tramas en la capa de enlace de datos y cada puerto del switch es un dominio de colisión independiente."
+  },
+  {
+    "question": "¿Qué hace un switch LAN de Cisco si recibe una trama entrante y la dirección MAC de destino no figura en la tabla de direcciones MAC?",
+    "options": [
+      "Envía la trama a la dirección de puerta de enlace predeterminada.",
+      "Descarta la trama.",
+      "Reenvía la trama a todos los puertos, excepto al puerto donde se recibe la trama.",
+      "Utiliza el Protocolo de Resolución de Direcciones (Address Resolution Protocol, ARP) para resolver el puerto relacionado con la trama."
+    ],
+    "correct": [
+      2
+    ],
+    "feedback": "Cuando la dirección MAC de destino no figura en la tabla, el switch reenvía la trama a todos los puertos excepto al puerto de ingreso. Cuando el dispositivo de destino responde, el switch aprende la dirección MAC de origen y el puerto correspondiente."
+  },
+  {
+    "question": "¿Qué característica del switch ayuda a aliviar la congestión de la red cuando un puerto de 10 Gbps reenvía datos a un puerto de 1 Gbps?",
+    "options": [
+      "Búfer de trama",
+      "Switching interno rápido",
+      "Velocidad de puerto rápido",
+      "Alta densidad del puerto"
+    ],
+    "correct": [
+      0
+    ],
+    "feedback": "Los búferes de trama mantienen el tráfico de entrada hasta que el puerto de salida más lento pueda transmitir los datos. Esto reduce tramas descartadas y alivia la congestión."
+  },
+  {
+    "question": "¿Qué método de switching utiliza el valor FCS?",
+    "options": [
+      "Difusión",
+      "Búfer de trama grande",
+      "Método de corte",
+      "Almacenamiento y reenvío"
+    ],
+    "correct": [
+      3
+    ],
+    "feedback": "El método de almacenamiento y reenvío comprueba errores en la trama usando el valor FCS antes de enviarla. El FCS es el último campo de la trama."
+  },
+  {
+    "question": "¿Qué representa el término “densidad de puertos” para un switch Ethernet?",
+    "options": [
+      "El número de hosts que están conectados a cada puerto del switch.",
+      "El número de puertos disponibles.",
+      "El espacio de memoria asignado a cada puerto del switch.",
+      "La velocidad de cada puerto."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": "La densidad de puertos representa el número de puertos disponibles en un switch."
+  },
+  {
+    "question": "¿Qué información utiliza un switch para mantener actualizada la información de la tabla de direcciones MAC?",
+    "options": [
+      "Las direcciones MAC de origen y destino y el puerto de salida.",
+      "La dirección MAC de origen y el puerto de entrada.",
+      "La dirección MAC de destino y el puerto de salida.",
+      "Las direcciones MAC de origen y destino y el puerto de entrada.",
+      "La dirección MAC de origen y el puerto de salida.",
+      "La dirección MAC de destino y el puerto de entrada."
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": "Para mantener la tabla de direcciones MAC, el switch utiliza la dirección MAC de origen de las tramas entrantes y el puerto de entrada por el que llegaron."
+  },
+  {
+    "question": "¿Qué dos afirmaciones son ciertas acerca de las comunicaciones semidúplex y dúplex completo? Seleccione dos opciones.",
+    "options": [
+      "Todas las NIC modernas admiten comunicación semidúplex y dúplex completo.",
+      "El dúplex completo aumenta el ancho de banda efectivo.",
+      "La mitad dúplex tiene un solo canal.",
+      "El dúplex completo ofrece un uso potencial del ancho de banda al 100%.",
+      "El dúplex completo permite que ambos extremos transmitan y reciban simultáneamente."
+    ],
+    "correct": [
+      3,
+      4
+    ],
+    "feedback": "El dúplex completo permite que ambos extremos transmitan y reciban simultáneamente y ofrece una eficiencia del 100% en ambas direcciones, con un uso potencial superior del ancho de banda declarado. La comunicación semidúplex es unidireccional o una dirección a la vez."
+  },
+  {
+    "question": "¿Qué tipo de dirección utiliza un switch para generar la tabla de direcciones MAC?",
+    "options": [
+      "Dirección MAC de origen",
+      "Dirección IP de origen",
+      "Dirección IP de destino",
+      "Dirección MAC de destino"
+    ],
+    "correct": [
+      0
+    ],
+    "feedback": "Cuando un switch recibe una trama con una dirección MAC de origen que no está en la tabla, la agrega y la asocia a un puerto específico. Los switches no usan direcciones IP en la tabla de direcciones MAC."
+  },
+  {
+    "question": "¿Qué opción describe correctamente un método de switching?",
+    "options": [
+      "Método de corte: toma una decisión de reenvío después de recibir toda la trama.",
+      "Almacenamiento y reenvío: reenvía la trama inmediatamente después de examinar su dirección MAC de destino.",
+      "Almacenamiento y reenvío: asegura que la trama está libre de errores físicos y de enlace de datos.",
+      "Método de corte: proporciona la flexibilidad necesaria para admitir cualquier combinación de velocidades Ethernet."
+    ],
+    "correct": [
+      2
+    ],
+    "feedback": "El almacenamiento y reenvío revisa errores después de recibir toda la trama. El método de corte comienza el reenvío tras buscar la MAC de destino y determinar el puerto de salida."
+  },
+  {
+    "question": "¿Qué dispositivo de red puede funcionar como límite para dividir un dominio de difusión de capa 2?",
+    "options": [
+      "Hub Ethernet",
+      "Router",
+      "Puente Ethernet",
+      "Punto de acceso"
+    ],
+    "correct": [
+      1
+    ],
+    "feedback": "Sólo los dispositivos de capa 3, como los routers, pueden dividir un dominio de difusión de capa 2."
+  },
+  {
+    "question": "¿Cuál es el propósito de los búferes de trama en un switch?",
+    "options": [
+      "Retienen el tráfico, aliviando así la congestión de la red.",
+      "Ejecutan valores de suma de comprobación antes de la transmisión.",
+      "Proporcionan almacenamiento temporal de la suma de comprobación de la trama.",
+      "Proporcionan un análisis de seguridad básico en las tramas recibidas."
+    ],
+    "correct": [
+      0
+    ],
+    "feedback": "Los búferes de trama permiten almacenar datos en espera de ser transmitidos para que no se eliminen, especialmente cuando el tráfico entrante llega por un puerto más rápido que el puerto de salida."
+  },
+  {
+    "question": "¿Qué dispositivo de red se puede usar para eliminar colisiones en una red Ethernet?",
+    "options": [
+      "Switch",
+      "Router",
+      "Firewall",
+      "Hub"
+    ],
+    "correct": [
+      0
+    ],
+    "feedback": "Un switch proporciona microsegmentación para que ningún otro dispositivo compita por el mismo ancho de banda de la red Ethernet."
+  }
+];
+    let current = 0;
+    let score = 0;
+    let locked = false;
+    let selected = new Set();
+
+    function startGame() {
+      document.getElementById('startScreen').classList.add('hidden');
+      document.getElementById('quizScreen').classList.remove('hidden');
+      current = 0;
+      score = 0;
+      renderQuestion();
+    }
+
+    function restartGame() {
+      current = 0;
+      score = 0;
+      locked = false;
+      selected = new Set();
+      document.getElementById('startScreen').classList.remove('hidden');
+      document.getElementById('quizScreen').classList.add('hidden');
+      document.getElementById('finalScreen').classList.add('hidden');
+    }
+
+    function goBack() {
+      if (!document.getElementById('quizScreen').classList.contains('hidden')) {
+        restartGame();
+      }
+    }
+
+    function renderQuestion() {
+      const q = questions[current];
+      locked = false;
+      selected = new Set();
+      document.getElementById('questionText').textContent = q.question;
+      document.getElementById('questionCounter').textContent = `${current + 1} / ${questions.length}`;
+      document.getElementById('scoreCounter').textContent = score;
+      document.getElementById('bar').style.width = `${(current / questions.length) * 100}%`;
+
+      const hint = document.getElementById('hint');
+      hint.classList.toggle('hidden', q.correct.length !== 2);
+
+      const options = document.getElementById('options');
+      options.innerHTML = '';
+      q.options.forEach((text, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'option';
+        btn.textContent = text;
+        btn.onclick = () => selectOption(idx, btn);
+        options.appendChild(btn);
+      });
+
+      const feedback = document.getElementById('feedback');
+      feedback.className = 'feedback';
+      feedback.innerHTML = '';
+      document.getElementById('checkBtn').classList.remove('hidden');
+      document.getElementById('nextBtn').classList.add('hidden');
+    }
+
+    function selectOption(idx, btn) {
+      if (locked) return;
+      const q = questions[current];
+      if (q.correct.length === 1) {
+        selected.clear();
+        document.querySelectorAll('.option').forEach(b => b.classList.remove('selected'));
+        selected.add(idx);
+        btn.classList.add('selected');
+      } else {
+        if (selected.has(idx)) {
+          selected.delete(idx);
+          btn.classList.remove('selected');
+        } else {
+          if (selected.size >= q.correct.length) {
+            return;
+          }
+          selected.add(idx);
+          btn.classList.add('selected');
+        }
+      }
+    }
+
+    function arraysEqualSet(a, b) {
+      if (a.size !== b.length) return false;
+      return b.every(x => a.has(x));
+    }
+
+    function checkAnswer() {
+      const q = questions[current];
+      if (selected.size === 0) {
+        alert(q.correct.length === 2 ? 'Seleccione dos opciones antes de comprobar.' : 'Seleccione una opción antes de comprobar.');
+        return;
+      }
+      if (q.correct.length === 2 && selected.size !== 2) {
+        alert('Debe seleccionar exactamente dos opciones.');
+        return;
+      }
+
+      locked = true;
+      const isCorrect = arraysEqualSet(selected, q.correct);
+      if (isCorrect) score++;
+
+      const optionButtons = document.querySelectorAll('.option');
+      optionButtons.forEach((btn, idx) => {
+        if (q.correct.includes(idx)) btn.classList.add('correct');
+        if (selected.has(idx) && !q.correct.includes(idx)) btn.classList.add('wrong');
+      });
+
+      const feedback = document.getElementById('feedback');
+      feedback.className = `feedback ${isCorrect ? 'ok' : 'bad'}`;
+      feedback.innerHTML = `
+        <h3>${isCorrect ? '¡Correcto!' : 'Incorrecto'}</h3>
+        <p>${q.feedback}</p>
+      `;
+
+      document.getElementById('scoreCounter').textContent = score;
+      document.getElementById('checkBtn').classList.add('hidden');
+      document.getElementById('nextBtn').classList.remove('hidden');
+    }
+
+    function nextQuestion() {
+      current++;
+      if (current >= questions.length) {
+        finishGame();
+      } else {
+        renderQuestion();
+      }
+    }
+
+    function finishGame() {
+      document.getElementById('quizScreen').classList.add('hidden');
+      document.getElementById('finalScreen').classList.remove('hidden');
+      const percent = (score / questions.length) * 100;
+      document.getElementById('finalScore').textContent = `${score} / ${questions.length}`;
+      document.getElementById('finalPercent').textContent = `${percent.toFixed(2)}%`;
+      document.getElementById('finalGradeMini').textContent = `${percent.toFixed(2)}%`;
+      document.getElementById('finalMessage').textContent =
+        percent >= 90 ? 'Excelente trabajo.' :
+        percent >= 70 ? 'Buen trabajo, sigue reforzando.' :
+        'Buen intento, repasa los conceptos y vuelve a intentarlo.';
+      document.getElementById('bar').style.width = '100%';
+    }
+  </script>
+</body>
+</html>
